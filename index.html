@@ -142,7 +142,7 @@ label.sw{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0;cur
             <h3 style="font-size:13px">How bad?</h3>
             <div class="chips" id="sevs"><span class="chip" data-s="Low">Low</span><span class="chip" data-s="Medium">Medium</span><span class="chip" data-s="High">High</span></div>
             <label class="sw"><input type="checkbox" id="rainTag"> Rain tag (water is there because of rain)</label>
-            <div class="hint">Location: near college gate (auto-filled sample)</div>
+            <div class="hint" id="locHint">Location: near college gate (auto-filled sample)</div>
             <div class="hint" id="postHint"></div>
             <button class="btn" id="postBtn" disabled>Post spot</button>
           </div>
@@ -172,16 +172,16 @@ label.sw{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0;cur
 <script>
 (function(){
 var spots=[
- {id:1,title:"Water along the edge",type:"water",sev:"High",rain:true,x:255,y:62,ago:"2 h ago",seen:"30 min ago",up:6,conf:5,status:"active",route:"A"},
- {id:2,title:"Deep pothole before the junction",type:"pothole",sev:"Medium",rain:false,x:150,y:116,ago:"1 day ago",seen:"3 h ago",up:4,conf:3,status:"active",route:"A"},
- {id:3,title:"Patched spot has reopened",type:"patch",sev:"Low",rain:false,x:75,y:155,ago:"9 days ago",seen:"9 days ago",up:2,conf:1,status:"stale",route:"A"}
+ {id:1,title:"Water along the edge",type:"water",sev:"High",rain:true,x:255,y:62,ago:"2 h ago",seen:"30 min ago",up:6,conf:5,status:"active",route:"A",photoRemoved:false,flagged:false,fixedVotes:0},
+ {id:2,title:"Deep pothole before the junction",type:"pothole",sev:"Medium",rain:false,x:150,y:116,ago:"1 day ago",seen:"3 h ago",up:4,conf:3,status:"active",route:"A",photoRemoved:false,flagged:false,fixedVotes:0},
+ {id:3,title:"Patched spot has reopened",type:"patch",sev:"Low",rain:false,x:75,y:155,ago:"9 days ago",seen:"9 days ago",up:2,conf:1,status:"stale",route:"A",photoRemoved:false,flagged:false,fixedVotes:0}
 ];
 var queueItems=[
  {id:"q1",kind:"flag",text:"Photo flagged by 2 riders: \u201cnot a road\u201d",spot:2},
  {id:"q2",kind:"stale",text:"Pin not confirmed for 9 days: Patched spot has reopened",spot:3},
  {id:"q3",kind:"fixed",text:"2 riders say \u201clooks fixed\u201d: Deep pothole before the junction",spot:2}
 ];
-var cur=null, route="A", role="rider", screen="s1", draft={photo:false,type:null,sev:null}, posts=5, nextId=4, queueDone=0;
+var cur=null, route="A", role="rider", screen="s1", draft={photo:false,type:null,sev:null}, posts=5, nextId=4;
 var $=function(i){return document.getElementById(i)};
 var titles={s1:"Road Photo Map",s2:"Spot detail",s3:"Report a spot",s4:"Posted",s5:"Review queue"};
 var sevCol={High:"#C0392B",Medium:"#E0A100",Low:"#2E9E5B"};
@@ -226,40 +226,60 @@ function renderMap(){
   var l=$("list"); l.innerHTML="";
   vis.forEach(function(s){
     var st=stateOf(s), d=document.createElement("div"); d.className="row";
-    d.innerHTML='<span class="dot" style="background:'+sevCol[s.sev]+'"></span><div style="flex:1"><div class="tt">'+s.title+'</div><div class="ss">'+s.ago+' \u00B7 '+s.up+' upvotes'+(st?' \u00B7 <b>'+(st==="fixed"?"Marked fixed":"Unconfirmed")+'</b>':"")+'</div></div><span class="tag '+s.sev+'">'+s.sev+'</span>';
+    d.innerHTML='<span class="dot" style="background:'+sevCol[s.sev]+'"></span><div style="flex:1"><div class="tt">'+s.title+'</div><div class="ss">'+s.ago+' \u00B7 '+s.up+' upvotes'+(s.photoRemoved?' \u00B7 <b>Photo removed</b>':"")+(st?' \u00B7 <b>'+(st==="fixed"?"Marked fixed":"Unconfirmed")+'</b>':"")+'</div></div><span class="tag '+s.sev+'">'+s.sev+'</span>';
     d.onclick=function(){open(s.id)}; l.appendChild(d);
   });
   $("empty").style.display=vis.length?"none":"block"; $("listh").textContent=vis.length?("On your route ("+vis.length+")"):"On your route";
   l.style.display=vis.length?"block":"none";
   document.querySelectorAll("#routes .chip").forEach(function(c){c.classList.toggle("on",c.dataset.route===route)});
 }
-function art(type){
+function art(type, removed){
+  if(removed) return '<rect width="320" height="150" fill="#eceff1"/><text x="160" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#555">Photo removed by moderator</text><text x="160" y="92" text-anchor="middle" font-size="11" fill="#777">Pin remains under review</text>';
   var road='<rect width="320" height="150" fill="#cfd8d3"/><rect y="40" width="320" height="95" fill="#8a8f8c"/><path d="M0,88 H320" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/><rect y="132" width="320" height="18" fill="#a8b5ab"/>';
   if(type==="water") return road+'<ellipse cx="200" cy="120" rx="70" ry="14" fill="#5DADE2" opacity=".9"/><ellipse cx="185" cy="118" rx="30" ry="5" fill="#85C1E9"/><ellipse cx="110" cy="112" rx="18" ry="6" fill="#2B2B2B"/>';
   if(type==="pothole") return road+'<ellipse cx="170" cy="100" rx="34" ry="11" fill="#2B2B2B"/><ellipse cx="170" cy="98" rx="24" ry="6" fill="#444"/><path d="M135,100 l-18,-6 M205,100 l16,-7" stroke="#2B2B2B" stroke-width="2"/>';
   return road+'<rect x="120" y="82" width="90" height="34" fill="#6e7472"/><path d="M130,92 l22,10 l18,-8 l24,12" stroke="#2B2B2B" stroke-width="2.5" fill="none"/><ellipse cx="190" cy="104" rx="11" ry="5" fill="#2B2B2B"/>';
 }
+function queueOnce(id, kind, text, spotId){
+  if(queueItems.some(function(q){return q.id===id})) return;
+  queueItems.unshift({id:id,kind:kind,text:text,spot:spotId});
+}
 function open(id){cur=spots.filter(function(s){return s.id===id})[0]; go("s2")}
 function renderDetail(){
   var s=cur; if(!s){cur=spots[0];s=cur}
-  $("detImg").innerHTML=art(s.type); $("dTitle").textContent=s.title;
+  $("detImg").innerHTML=art(s.type, s.photoRemoved); $("dTitle").textContent=s.title;
   var st=stateOf(s);
-  $("dTags").innerHTML='<span class="tag '+s.sev+'">'+s.sev+'</span>'+(s.rain?'<span class="tag rain">Rain</span>':"")+(st==="unconfirmed"?'<span class="tag unc">Unconfirmed</span>':"")+(st==="fixed"?'<span class="tag fix">Marked fixed</span>':"");
-  $("dMeta").textContent="Posted "+s.ago+" \u00B7 last confirmed "+s.seen+" \u00B7 "+s.up+" upvotes \u00B7 "+s.conf+(s.conf===1?" rider confirms":" riders confirm");
+  $("dTags").innerHTML='<span class="tag '+s.sev+'">'+s.sev+'</span>'+(s.rain?'<span class="tag rain">Rain</span>':"")+(s.photoRemoved?'<span class="tag fix">Photo removed</span>':"")+(st==="unconfirmed"?'<span class="tag unc">Unconfirmed</span>':"")+(st==="fixed"?'<span class="tag fix">Marked fixed</span>':"");
+  $("dMeta").textContent="Route "+s.route+" \u00B7 Posted "+s.ago+" \u00B7 last confirmed "+s.seen+" \u00B7 "+s.up+" upvotes \u00B7 "+s.conf+(s.conf===1?" rider confirms":" riders confirm");
   var b="";
-  if(st==="unconfirmed") b='<div class="banner b-amber"><b>Not confirmed for 9 days.</b> This photo may be out of date. Seen it recently? Tap <b>Still there</b> or <b>Looks fixed</b> to update it for the next rider.</div>';
-  if(st==="fixed") b='<div class="banner b-green"><b>Marked fixed by 1 rider.</b> One more rider must confirm before the pin is removed.</div>';
+  if(s.photoRemoved) b+='<div class="banner b-amber"><b>Photo removed by moderator.</b> Riders can still confirm or update the pin status.</div>';
+  if(st==="unconfirmed") b+='<div class="banner b-amber"><b>Not confirmed for 9 days.</b> This photo may be out of date. Seen it recently? Tap <b>Still there</b> or <b>Looks fixed</b> to update it for the next rider.</div>';
+  if(st==="fixed") b+='<div class="banner b-green"><b>Marked fixed ('+(s.fixedVotes||1)+' report).</b> Queued for moderator verification.</div>';
   $("dBanner").innerHTML=b;
 }
-$("bUp").onclick=function(){cur.up++;renderDetail();toast("Upvoted. This spot now ranks higher.")};
-$("bStill").onclick=function(){cur.conf++;cur.status="active";cur.seen="just now";renderDetail();toast("Thanks! Pin updated for the next rider.")};
-$("bFixed").onclick=function(){cur.status="fixedpending";renderDetail();toast("Marked as fixed. One more rider must confirm.")};
-$("bWrong").onclick=function(){toast("Reported to the student moderators.")};
+$("bUp").onclick=function(){if(!cur)return;cur.up++;renderDetail();toast("Upvoted. This spot now ranks higher.")};
+$("bStill").onclick=function(){if(!cur)return;cur.conf++;cur.status="active";cur.seen="just now";renderDetail();toast("Thanks! Pin updated for the next rider.")};
+$("bFixed").onclick=function(){
+  if(!cur)return;
+  cur.status="fixedpending";
+  cur.fixedVotes=(cur.fixedVotes||0)+1;
+  queueOnce("fixed-"+cur.id,"fixed",cur.fixedVotes+' rider(s) say "looks fixed": '+cur.title+" (Route "+cur.route+")",cur.id);
+  renderDetail();
+  toast("Sent to moderator queue as a fixed claim.");
+};
+$("bWrong").onclick=function(){
+  if(!cur)return;
+  cur.flagged=true;
+  queueOnce("flag-"+cur.id,"flag",'Photo flagged on Route '+cur.route+': "'+cur.title+'"',cur.id);
+  renderDetail();
+  toast("Flagged and added to the moderator queue.");
+};
 function renderAdd(){
   var r=$("riding").checked, lb=$("lockBanner");
   lb.innerHTML=r?'<div class="banner b-red"><b>You seem to be riding.</b> Posting is locked for your safety. Park first, then try again.</div>':"";
   $("addBody").classList.toggle("lock",r);
-  $("photoBox").innerHTML=draft.photo?'<svg viewBox="0 0 320 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">'+art(draft.type||"pothole")+'</svg>':'<b>&#128247; Tap to add a photo</b><span>Only when parked</span>';
+  $("locHint").textContent=route==="B"?"Location: market side (auto-filled sample)":"Location: near college gate (auto-filled sample)";
+  $("photoBox").innerHTML=draft.photo?'<svg viewBox="0 0 320 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">'+art(draft.type||"pothole",false)+'</svg>':'<b>&#128247; Tap to add a photo</b><span>Only when parked</span>';
   document.querySelectorAll("#types .chip").forEach(function(c){c.classList.toggle("on",c.dataset.t===draft.type)});
   document.querySelectorAll("#sevs .chip").forEach(function(c){c.classList.toggle("on",c.dataset.s===draft.sev)});
   var ok=!r&&$("parked").checked&&draft.photo&&draft.type&&draft.sev;
@@ -274,7 +294,7 @@ $("parked").onchange=renderAdd; $("riding").onchange=function(){if(screen==="s3"
 $("postBtn").onclick=function(){
   var names={pothole:"New pothole",water:"Water on the edge",patch:"Patch has reopened"};
   var pos=route==="B"?{x:190,y:60}:{x:215,y:100};
-  var s={id:nextId++,title:names[draft.type],type:draft.type,sev:draft.sev,rain:$("rainTag").checked,x:pos.x,y:pos.y,ago:"just now",seen:"just now",up:0,conf:1,status:"active",route:route};
+  var s={id:nextId++,title:names[draft.type],type:draft.type,sev:draft.sev,rain:$("rainTag").checked,x:pos.x,y:pos.y,ago:"just now",seen:"just now",up:0,conf:1,status:"active",route:route,photoRemoved:false,flagged:false,fixedVotes:0};
   spots.push(s); posts++; cur=s;
   $("doneMsg").innerHTML="<b>"+s.title+"</b> ("+s.sev+") is now on Route "+route+". Riders will see it before they leave.";
   draft={photo:false,type:null,sev:null}; $("parked").checked=false; $("rainTag").checked=false; go("s4");
@@ -288,15 +308,24 @@ function renderMod(){
     d.innerHTML='<div class="tt">'+({flag:"Flagged photo",stale:"Old pin",fixed:"Fixed claims"}[it.kind])+'</div><div class="hint" style="color:#333">'+it.text+'</div><div class="two">'+acts.map(function(a,i){return '<button class="'+a[1]+'" data-i="'+i+'" style="padding:8px;font-size:12px">'+a[0]+'</button>'}).join("")+'</div>';
     d.querySelectorAll("button").forEach(function(b){b.onclick=function(){
       var t=acts[+b.dataset.i][0];
-      if(t==="Remove pin (fixed)"||t==="Archive pin"){var s=spots.filter(function(x){return x.id===it.spot})[0]; if(s){s.route="X"}}
-      queueItems=queueItems.filter(function(x){return x.id!==it.id}); renderMod(); toast(t+": done.");
+      var s=spots.filter(function(x){return x.id===it.spot})[0];
+      if(s){
+        if(t==="Keep photo"){s.flagged=false;s.photoRemoved=false}
+        if(t==="Remove photo"){s.flagged=false;s.photoRemoved=true}
+        if(t==="Archive pin"){s.status="archived";s.route="X"}
+        if(t==="Remove pin (fixed)"){s.status="fixed";s.route="X"}
+        if(t==="Keep pin"){s.status="active";s.fixedVotes=0}
+      }
+      queueItems=queueItems.filter(function(x){return x.id!==it.id}); renderMod(); toast(t+": applied.");
     }}); q.appendChild(d);
   });
   if(!queueItems.length) q.innerHTML='<div class="banner b-green"><b>Queue is clear.</b> Nothing needs review right now.</div>';
-  $("stR").textContent=queueItems.length; $("stA").textContent=spots.filter(function(s){return s.route==="A"}).length; $("stP").textContent=posts;
+  $("stR").textContent=queueItems.length;
+  $("stA").textContent=spots.filter(function(s){return s.route==="A"||s.route==="B"}).length;
+  $("stP").textContent=posts;
 }
 document.querySelectorAll(".panel [data-go]").forEach(function(b){b.onclick=function(){var s=b.dataset.go; if(s==="s5")setRole("moderator"); else{ if(role!=="rider")setRole("rider"); if(s==="s2"&&!cur)cur=spots[0]; go(s)}}});
-$("back").onclick=function(){go(screen==="s4"?"s1":"s1")};
+$("back").onclick=function(){go("s1")};
 $("tMap").onclick=function(){go("s1")}; $("tAdd").onclick=function(){go("s3")}; $("tMod").onclick=function(){go("s5")};
 $("roleBtn").onclick=function(){setRole(role==="rider"?"moderator":"rider")};
 document.querySelectorAll("#routes .chip").forEach(function(c){c.onclick=function(){route=c.dataset.route;renderMap()}});
