@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road Photo Map Prototype</title>
+<style>
+:root{
+  --green:#1B5E3B; --green2:#2E9E5B; --amber:#E0A100; --red:#C0392B; --grey:#555;
+  --bg:#F3F6F4; --card:#fff; --ink:#1d2421; --line:#d6ddd9; --tint:#EAF4EE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#121714; --card:#1b221e; --ink:#e8eee9; --line:#33403a; --tint:#1d2b23; --grey:#a9b4ae;}
+}
+:root[data-theme="dark"]{ --bg:#121714; --card:#1b221e; --ink:#e8eee9; --line:#33403a; --tint:#1d2b23; --grey:#a9b4ae;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.wrap{max-width:900px;margin:0 auto;padding:16px;display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:16px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h1{font-size:17px;margin:0 0 4px;color:var(--green)}
+.panel p{margin:4px 0 10px;color:var(--grey);font-size:12.5px;line-height:1.45}
+.panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--grey);margin:14px 0 6px}
+.panel button{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font-size:13px;cursor:pointer}
+.panel button:hover{border-color:var(--green2)}
+.panel button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.panel .tog{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.note{font-size:11.5px;color:var(--grey);margin-top:12px;line-height:1.4}
+#phoneWrap{display:flex;justify-content:center}
+#phone{width:360px;height:700px;background:#fff;border:8px solid #222;border-radius:34px;overflow:hidden;position:relative;color:#1d2421;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.status{height:24px;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:11px;font-weight:700;color:#333}
+.appbar{background:var(--green);color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;min-height:46px}
+.appbar .t{font-weight:700;font-size:15px}
+.appbar .back{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:0 8px 0 0}
+.role{background:#ffffff26;border:1px solid #ffffff66;color:#fff;border-radius:14px;padding:4px 10px;font-size:11px;cursor:pointer}
+#screens{flex:1;overflow-y:auto;position:relative;background:#fff}
+.scr{display:none;padding:12px 14px 16px}
+.scr.on{display:block}
+.tabs{display:flex;border-top:1px solid #ddd;background:#fff}
+.tabs button{flex:1;border:0;background:#fff;padding:9px 0 8px;font-size:11px;color:#666;cursor:pointer}
+.tabs button.on{color:var(--green);font-weight:700}
+.tabs button span{display:block;font-size:17px;line-height:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid #cfd8d3;border-radius:14px;padding:5px 10px;font-size:12px;background:#fff;color:#333;cursor:pointer}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.tag{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;color:#fff}
+.High{background:var(--red)} .Medium{background:var(--amber);color:#222} .Low{background:var(--green2)}
+.rain{background:#2e86c1}.unc{background:#fff;color:#8a5a00;border:1px dashed #b98300}
+.fix{background:#7f8c8d}
+.map{border:1px solid #cfd8d3;border-radius:10px;overflow:hidden;background:#EAF4EE}
+.row{display:flex;gap:10px;align-items:center;border:1px solid #e0e6e2;border-radius:10px;padding:9px 10px;margin:7px 0;cursor:pointer;background:#fff}
+.row:hover{border-color:var(--green2)}
+.row .tt{font-weight:700;font-size:13px}
+.row .ss{font-size:11.5px;color:#666;margin-top:2px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.hint{font-size:11.5px;color:#666;margin:6px 0}
+h3{margin:10px 0 4px;font-size:15px;color:#1d2421}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:11px;font-size:14px;font-weight:700;color:#fff;background:var(--green);cursor:pointer;margin:8px 0}
+.btn.alt{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn.warn{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn:disabled{background:#b7c2bc;color:#fff;cursor:not-allowed;border:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.banner{border-radius:10px;padding:9px 10px;font-size:12.5px;margin:8px 0;line-height:1.4}
+.b-red{background:#FBE9E7;border:1px solid var(--red);color:#7b241c}
+.b-amber{background:#FDF6DF;border:1px solid var(--amber);color:#6b4b00}
+.b-green{background:#EAF4EE;border:1px solid var(--green2);color:#14472b}
+.photo{border-radius:10px;overflow:hidden;border:1px solid #cfd8d3}
+.photobox{border:2px dashed #9db3a6;border-radius:10px;height:130px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#456;cursor:pointer;background:#F7FAF8;font-size:13px}
+.lock{opacity:.45;pointer-events:none}
+label.sw{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0;cursor:pointer}
+.toast{position:absolute;left:14px;right:14px;bottom:62px;background:#222;color:#fff;border-radius:10px;padding:10px 12px;font-size:12.5px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.stat{background:var(--tint);border-radius:10px;padding:8px;text-align:center;color:#1d2421}
+.stat b{display:block;font-size:20px;color:var(--green)}
+.stat span{font-size:10.5px;color:#555}
+.q{border:1px solid #e0e6e2;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.q .tt{font-weight:700;font-size:13px}
+.big{font-size:44px;text-align:center;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel">
+    <h1>Road Photo Map</h1>
+    <p>Clickable prototype for student two-wheeler riders. All data is sample data; there is no real login, server or GPS.</p>
+    <h2>Screens</h2>
+    <button data-go="s1">1. Route map (home)</button>
+    <button data-go="s2">2. Spot detail</button>
+    <button data-go="s3">3. Report a spot</button>
+    <button data-go="s4">4. Posted confirmation</button>
+    <button data-go="s5">5. Moderator review</button>
+    <h2>Unexpected situations</h2>
+    <button id="u1">A. Posting while riding (locked)</button>
+    <button id="u2">B. Old pin, not confirmed (9 days)</button>
+    <button id="u3">C. Route with no reports yet</button>
+    <h2>Demo control</h2>
+    <label class="tog"><input type="checkbox" id="riding"> Simulate: rider is moving</label>
+    <p class="note">Sample photos are drawn illustrations. In a real version, riders would add their own photos only when parked.</p>
+  </aside>
+
+  <div id="phoneWrap">
+    <div id="phone">
+      <div class="status"><span>9:05</span><span>5G &nbsp;&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><div style="display:flex;align-items:center"><button class="back" id="back" style="display:none">&#8592;</button><span class="t" id="ttl">Road Photo Map</span></div><button class="role" id="roleBtn">Rider &#9662;</button></div>
+      <div id="screens">
+
+        <section class="scr on" id="s1">
+          <div class="chips" id="routes">
+            <span class="chip on" data-route="A">Route A: Home to college gate</span>
+            <span class="chip" data-route="B">Route B: Market side</span>
+          </div>
+          <div class="map"><svg id="mapsvg" viewBox="0 0 320 200" width="100%" role="img" aria-label="Schematic route map with spot pins"></svg></div>
+          <div class="hint"><span class="dot" style="display:inline-block;background:#C0392B"></span> High &nbsp; <span class="dot" style="display:inline-block;background:#E0A100"></span> Medium &nbsp; <span class="dot" style="display:inline-block;background:#2E9E5B"></span> Low &nbsp; &#9675; unconfirmed &nbsp; (schematic map, not to scale)</div>
+          <h3 id="listh">On your route</h3>
+          <div id="list"></div>
+          <div id="empty" style="display:none" class="banner b-amber"><b>No reports on this route yet.</b><br>Check again before you leave, or be the first to report a spot after you park.<button class="btn alt" id="emptyAdd">Report a spot</button></div>
+        </section>
+
+        <section class="scr" id="s2">
+          <div class="photo"><svg id="detImg" viewBox="0 0 320 150" width="100%"></svg></div>
+          <div class="hint">Sample photo (illustration)</div>
+          <h3 id="dTitle"></h3>
+          <div id="dTags" class="chips"></div>
+          <div class="hint" id="dMeta"></div>
+          <div id="dBanner"></div>
+          <div class="two">
+            <button class="btn alt" id="bUp">&#9650; Upvote</button>
+            <button class="btn alt" id="bStill">&#10003; Still there</button>
+          </div>
+          <button class="btn alt" id="bFixed">Looks fixed</button>
+          <button class="btn warn" id="bWrong">Report wrong photo</button>
+        </section>
+
+        <section class="scr" id="s3">
+          <div id="lockBanner"></div>
+          <div id="addBody">
+            <label class="sw"><input type="checkbox" id="parked"> I am parked and safe</label>
+            <div class="photobox" id="photoBox"><b>&#128247; Tap to add a photo</b><span>Only when parked</span></div>
+            <h3 style="font-size:13px">What is it?</h3>
+            <div class="chips" id="types"><span class="chip" data-t="pothole">Pothole</span><span class="chip" data-t="water">Water on edge</span><span class="chip" data-t="patch">Patch reopened</span></div>
+            <h3 style="font-size:13px">How bad?</h3>
+            <div class="chips" id="sevs"><span class="chip" data-s="Low">Low</span><span class="chip" data-s="Medium">Medium</span><span class="chip" data-s="High">High</span></div>
+            <label class="sw"><input type="checkbox" id="rainTag"> Rain tag (water is there because of rain)</label>
+            <div class="hint">Location: near college gate (auto-filled sample)</div>
+            <div class="hint" id="postHint"></div>
+            <button class="btn" id="postBtn" disabled>Post spot</button>
+          </div>
+        </section>
+
+        <section class="scr" id="s4">
+          <div class="big">&#9989;</div>
+          <h3 style="text-align:center">Spot posted</h3>
+          <div class="banner b-green" id="doneMsg"></div>
+          <button class="btn" id="viewMap">View on map</button>
+          <button class="btn alt" id="another">Report another spot</button>
+        </section>
+
+        <section class="scr" id="s5">
+          <div class="stats"><div class="stat"><b id="stA">3</b><span>Active pins</span></div><div class="stat"><b id="stR">3</b><span>Need review</span></div><div class="stat"><b id="stP">5</b><span>Posts today</span></div></div>
+          <h3>Review queue (student team)</h3>
+          <div id="queue"></div>
+        </section>
+
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="tabs"><button id="tMap" class="on"><span>&#128506;</span>Map</button><button id="tAdd"><span>&#10133;</span>Report</button><button id="tMod" style="display:none"><span>&#128203;</span>Review</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+var spots=[
+ {id:1,title:"Water along the edge",type:"water",sev:"High",rain:true,x:255,y:62,ago:"2 h ago",seen:"30 min ago",up:6,conf:5,status:"active",route:"A"},
+ {id:2,title:"Deep pothole before the junction",type:"pothole",sev:"Medium",rain:false,x:150,y:116,ago:"1 day ago",seen:"3 h ago",up:4,conf:3,status:"active",route:"A"},
+ {id:3,title:"Patched spot has reopened",type:"patch",sev:"Low",rain:false,x:75,y:155,ago:"9 days ago",seen:"9 days ago",up:2,conf:1,status:"stale",route:"A"}
+];
+var queueItems=[
+ {id:"q1",kind:"flag",text:"Photo flagged by 2 riders: \u201cnot a road\u201d",spot:2},
+ {id:"q2",kind:"stale",text:"Pin not confirmed for 9 days: Patched spot has reopened",spot:3},
+ {id:"q3",kind:"fixed",text:"2 riders say \u201clooks fixed\u201d: Deep pothole before the junction",spot:2}
+];
+var cur=null, route="A", role="rider", screen="s1", draft={photo:false,type:null,sev:null}, posts=5, nextId=4, queueDone=0;
+var $=function(i){return document.getElementById(i)};
+var titles={s1:"Road Photo Map",s2:"Spot detail",s3:"Report a spot",s4:"Posted",s5:"Review queue"};
+var sevCol={High:"#C0392B",Medium:"#E0A100",Low:"#2E9E5B"};
+
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},2200)}
+function go(s){
+  $("toast").classList.remove("on"); screen=s; document.querySelectorAll(".scr").forEach(function(e){e.classList.toggle("on",e.id===s)});
+  $("ttl").textContent=titles[s]; $("back").style.display=(s==="s2"||s==="s4")?"block":"none";
+  $("tMap").classList.toggle("on",s==="s1"||s==="s2"); $("tAdd").classList.toggle("on",s==="s3"||s==="s4"); $("tMod").classList.toggle("on",s==="s5");
+  document.querySelectorAll(".panel [data-go]").forEach(function(b){b.classList.toggle("on",b.dataset.go===s)});
+  $("screens").scrollTop=0;
+  if(s==="s1")renderMap(); if(s==="s2")renderDetail(); if(s==="s3")renderAdd(); if(s==="s5")renderMod();
+}
+function setRole(r){
+  role=r; $("roleBtn").innerHTML=(r==="rider"?"Rider":"Moderator")+" &#9662;";
+  $("tAdd").style.display=r==="rider"?"":"none"; $("tMod").style.display=r==="rider"?"none":"";
+  go(r==="rider"?"s1":"s5");
+}
+function stateOf(s){return s.status==="stale"?"unconfirmed":(s.status==="fixedpending"?"fixed":"")}
+function renderMap(){
+  var vis=spots.filter(function(s){return s.route===route});
+  var svg='<rect width="320" height="200" fill="#EAF4EE"/>';
+  svg+='<g stroke="#d4dcd7" stroke-width="9" stroke-linecap="round" fill="none"><path d="M10,120 L110,190"/><path d="M60,20 L130,115"/><path d="M180,190 L215,105"/><path d="M230,10 L240,100 L310,150"/></g>';
+  if(route==="A"){
+    svg+='<path d="M28,172 L90,150 L140,120 L200,110 L250,70 L285,40" stroke="#9aa5a0" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    svg+='<path d="M28,172 L90,150 L140,120 L200,110 L250,70 L285,40" stroke="#1B5E3B" stroke-width="3" fill="none" stroke-dasharray="7 5" stroke-linecap="round"/>';
+    svg+='<circle cx="28" cy="172" r="7" fill="#1B5E3B"/><text x="38" y="187" font-size="10" fill="#1d2421">Home area</text>';
+    svg+='<rect x="276" y="22" width="26" height="18" fill="#1B5E3B"/><text x="236" y="20" font-size="10" fill="#1d2421" font-weight="700">College gate</text>';
+  } else {
+    svg+='<path d="M30,60 L110,80 L190,60 L270,100" stroke="#9aa5a0" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M30,60 L110,80 L190,60 L270,100" stroke="#1B5E3B" stroke-width="3" fill="none" stroke-dasharray="7 5"/>';
+    svg+='<circle cx="30" cy="60" r="7" fill="#1B5E3B"/><text x="40" y="52" font-size="10">Market side</text><rect x="262" y="92" width="26" height="18" fill="#1B5E3B"/>';
+  }
+  vis.forEach(function(s){
+    var col=sevCol[s.sev], st=stateOf(s);
+    var fill=st==="fixed"?"#7f8c8d":(st==="unconfirmed"?"#fff":col);
+    var stroke=st==="unconfirmed"?col:"#fff";
+    svg+='<g data-id="'+s.id+'" style="cursor:pointer"><path d="M'+s.x+','+(s.y+3)+' l-7,-14 a8,8 0 1 1 14,0 z" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(st==="unconfirmed"?2:1.5)+'" '+(st==="unconfirmed"?'stroke-dasharray="3 2"':"")+'/>';
+    svg+='<text x="'+s.x+'" y="'+(s.y-7)+'" text-anchor="middle" font-size="9" font-weight="700" fill="'+(st==="unconfirmed"?col:"#fff")+'">'+(st==="fixed"?"\u2713":s.id)+'</text></g>';
+  });
+  $("mapsvg").innerHTML=svg;
+  document.querySelectorAll("#mapsvg g[data-id]").forEach(function(g){g.onclick=function(){open(+g.dataset.id)}});
+  var l=$("list"); l.innerHTML="";
+  vis.forEach(function(s){
+    var st=stateOf(s), d=document.createElement("div"); d.className="row";
+    d.innerHTML='<span class="dot" style="background:'+sevCol[s.sev]+'"></span><div style="flex:1"><div class="tt">'+s.title+'</div><div class="ss">'+s.ago+' \u00B7 '+s.up+' upvotes'+(st?' \u00B7 <b>'+(st==="fixed"?"Marked fixed":"Unconfirmed")+'</b>':"")+'</div></div><span class="tag '+s.sev+'">'+s.sev+'</span>';
+    d.onclick=function(){open(s.id)}; l.appendChild(d);
+  });
+  $("empty").style.display=vis.length?"none":"block"; $("listh").textContent=vis.length?("On your route ("+vis.length+")"):"On your route";
+  l.style.display=vis.length?"block":"none";
+  document.querySelectorAll("#routes .chip").forEach(function(c){c.classList.toggle("on",c.dataset.route===route)});
+}
+function art(type){
+  var road='<rect width="320" height="150" fill="#cfd8d3"/><rect y="40" width="320" height="95" fill="#8a8f8c"/><path d="M0,88 H320" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/><rect y="132" width="320" height="18" fill="#a8b5ab"/>';
+  if(type==="water") return road+'<ellipse cx="200" cy="120" rx="70" ry="14" fill="#5DADE2" opacity=".9"/><ellipse cx="185" cy="118" rx="30" ry="5" fill="#85C1E9"/><ellipse cx="110" cy="112" rx="18" ry="6" fill="#2B2B2B"/>';
+  if(type==="pothole") return road+'<ellipse cx="170" cy="100" rx="34" ry="11" fill="#2B2B2B"/><ellipse cx="170" cy="98" rx="24" ry="6" fill="#444"/><path d="M135,100 l-18,-6 M205,100 l16,-7" stroke="#2B2B2B" stroke-width="2"/>';
+  return road+'<rect x="120" y="82" width="90" height="34" fill="#6e7472"/><path d="M130,92 l22,10 l18,-8 l24,12" stroke="#2B2B2B" stroke-width="2.5" fill="none"/><ellipse cx="190" cy="104" rx="11" ry="5" fill="#2B2B2B"/>';
+}
+function open(id){cur=spots.filter(function(s){return s.id===id})[0]; go("s2")}
+function renderDetail(){
+  var s=cur; if(!s){cur=spots[0];s=cur}
+  $("detImg").innerHTML=art(s.type); $("dTitle").textContent=s.title;
+  var st=stateOf(s);
+  $("dTags").innerHTML='<span class="tag '+s.sev+'">'+s.sev+'</span>'+(s.rain?'<span class="tag rain">Rain</span>':"")+(st==="unconfirmed"?'<span class="tag unc">Unconfirmed</span>':"")+(st==="fixed"?'<span class="tag fix">Marked fixed</span>':"");
+  $("dMeta").textContent="Posted "+s.ago+" \u00B7 last confirmed "+s.seen+" \u00B7 "+s.up+" upvotes \u00B7 "+s.conf+(s.conf===1?" rider confirms":" riders confirm");
+  var b="";
+  if(st==="unconfirmed") b='<div class="banner b-amber"><b>Not confirmed for 9 days.</b> This photo may be out of date. Seen it recently? Tap <b>Still there</b> or <b>Looks fixed</b> to update it for the next rider.</div>';
+  if(st==="fixed") b='<div class="banner b-green"><b>Marked fixed by 1 rider.</b> One more rider must confirm before the pin is removed.</div>';
+  $("dBanner").innerHTML=b;
+}
+$("bUp").onclick=function(){cur.up++;renderDetail();toast("Upvoted. This spot now ranks higher.")};
+$("bStill").onclick=function(){cur.conf++;cur.status="active";cur.seen="just now";renderDetail();toast("Thanks! Pin updated for the next rider.")};
+$("bFixed").onclick=function(){cur.status="fixedpending";renderDetail();toast("Marked as fixed. One more rider must confirm.")};
+$("bWrong").onclick=function(){toast("Reported to the student moderators.")};
+function renderAdd(){
+  var r=$("riding").checked, lb=$("lockBanner");
+  lb.innerHTML=r?'<div class="banner b-red"><b>You seem to be riding.</b> Posting is locked for your safety. Park first, then try again.</div>':"";
+  $("addBody").classList.toggle("lock",r);
+  $("photoBox").innerHTML=draft.photo?'<svg viewBox="0 0 320 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">'+art(draft.type||"pothole")+'</svg>':'<b>&#128247; Tap to add a photo</b><span>Only when parked</span>';
+  document.querySelectorAll("#types .chip").forEach(function(c){c.classList.toggle("on",c.dataset.t===draft.type)});
+  document.querySelectorAll("#sevs .chip").forEach(function(c){c.classList.toggle("on",c.dataset.s===draft.sev)});
+  var ok=!r&&$("parked").checked&&draft.photo&&draft.type&&draft.sev;
+  $("postBtn").disabled=!ok; $("postBtn").textContent=r?"Locked while riding":"Post spot";
+  var miss=[]; if(!$("parked").checked)miss.push("confirm you are parked"); if(!draft.photo)miss.push("add a photo"); if(!draft.type)miss.push("choose what it is"); if(!draft.sev)miss.push("choose how bad");
+  $("postHint").textContent=(!r&&miss.length)?"To post: "+miss.join(", ")+".":"";
+}
+$("photoBox").onclick=function(){if($("riding").checked)return;draft.photo=true;renderAdd();toast("Sample photo added.")};
+document.querySelectorAll("#types .chip").forEach(function(c){c.onclick=function(){draft.type=c.dataset.t;renderAdd()}});
+document.querySelectorAll("#sevs .chip").forEach(function(c){c.onclick=function(){draft.sev=c.dataset.s;renderAdd()}});
+$("parked").onchange=renderAdd; $("riding").onchange=function(){if(screen==="s3")renderAdd();else if($("riding").checked){go("s3")}};
+$("postBtn").onclick=function(){
+  var names={pothole:"New pothole",water:"Water on the edge",patch:"Patch has reopened"};
+  var s={id:nextId++,title:names[draft.type],type:draft.type,sev:draft.sev,rain:$("rainTag").checked,x:215,y:100,ago:"just now",seen:"just now",up:0,conf:1,status:"active",route:"A"};
+  spots.push(s); posts++; cur=s;
+  $("doneMsg").innerHTML="<b>"+s.title+"</b> ("+s.sev+") is now on Route A. Riders will see it before they leave.";
+  draft={photo:false,type:null,sev:null}; $("parked").checked=false; $("rainTag").checked=false; go("s4");
+};
+$("viewMap").onclick=function(){route="A";go("s1")}; $("another").onclick=function(){go("s3")}; $("emptyAdd").onclick=function(){go("s3")};
+function renderMod(){
+  var q=$("queue"); q.innerHTML="";
+  queueItems.forEach(function(it){
+    var d=document.createElement("div"); d.className="q";
+    var acts= it.kind==="flag"?[["Keep photo","btn alt"],["Remove photo","btn warn"]]:(it.kind==="stale"?[["Ask riders to confirm","btn alt"],["Archive pin","btn warn"]]:[["Remove pin (fixed)","btn alt"],["Keep pin","btn warn"]]);
+    d.innerHTML='<div class="tt">'+({flag:"Flagged photo",stale:"Old pin",fixed:"Fixed claims"}[it.kind])+'</div><div class="hint" style="color:#333">'+it.text+'</div><div class="two">'+acts.map(function(a,i){return '<button class="'+a[1]+'" data-i="'+i+'" style="padding:8px;font-size:12px">'+a[0]+'</button>'}).join("")+'</div>';
+    d.querySelectorAll("button").forEach(function(b){b.onclick=function(){
+      var t=acts[+b.dataset.i][0];
+      if(t==="Remove pin (fixed)"||t==="Archive pin"){var s=spots.filter(function(x){return x.id===it.spot})[0]; if(s){s.route="X"}}
+      queueItems=queueItems.filter(function(x){return x.id!==it.id}); renderMod(); toast(t+": done.");
+    }}); q.appendChild(d);
+  });
+  if(!queueItems.length) q.innerHTML='<div class="banner b-green"><b>Queue is clear.</b> Nothing needs review right now.</div>';
+  $("stR").textContent=queueItems.length; $("stA").textContent=spots.filter(function(s){return s.route==="A"}).length; $("stP").textContent=posts;
+}
+document.querySelectorAll(".panel [data-go]").forEach(function(b){b.onclick=function(){var s=b.dataset.go; if(s==="s5")setRole("moderator"); else{ if(role!=="rider")setRole("rider"); if(s==="s2"&&!cur)cur=spots[0]; go(s)}}});
+$("back").onclick=function(){go(screen==="s4"?"s1":"s1")};
+$("tMap").onclick=function(){go("s1")}; $("tAdd").onclick=function(){go("s3")}; $("tMod").onclick=function(){go("s5")};
+$("roleBtn").onclick=function(){setRole(role==="rider"?"moderator":"rider")};
+document.querySelectorAll("#routes .chip").forEach(function(c){c.onclick=function(){route=c.dataset.route;renderMap()}});
+$("u1").onclick=function(){if(role!=="rider")setRole("rider");$("riding").checked=true;go("s3")};
+$("u2").onclick=function(){if(role!=="rider")setRole("rider");$("riding").checked=false;cur=spots.filter(function(s){return s.id===3})[0];if(cur.status!=="stale"&&cur.status!=="fixedpending")cur.status="stale";go("s2")};
+$("u3").onclick=function(){if(role!=="rider")setRole("rider");$("riding").checked=false;route="B";go("s1")};
+window.__proto={go:go,setRole:setRole,open:open,spots:spots,draft:draft};
+go("s1");
+})();
+</script>
+</body>
+</html>
