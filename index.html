@@ -273,12 +273,13 @@ document.querySelectorAll("#sevs .chip").forEach(function(c){c.onclick=function(
 $("parked").onchange=renderAdd; $("riding").onchange=function(){if(screen==="s3")renderAdd();else if($("riding").checked){go("s3")}};
 $("postBtn").onclick=function(){
   var names={pothole:"New pothole",water:"Water on the edge",patch:"Patch has reopened"};
-  var s={id:nextId++,title:names[draft.type],type:draft.type,sev:draft.sev,rain:$("rainTag").checked,x:215,y:100,ago:"just now",seen:"just now",up:0,conf:1,status:"active",route:"A"};
+  var pos=route==="B"?{x:190,y:60}:{x:215,y:100};
+  var s={id:nextId++,title:names[draft.type],type:draft.type,sev:draft.sev,rain:$("rainTag").checked,x:pos.x,y:pos.y,ago:"just now",seen:"just now",up:0,conf:1,status:"active",route:route};
   spots.push(s); posts++; cur=s;
-  $("doneMsg").innerHTML="<b>"+s.title+"</b> ("+s.sev+") is now on Route A. Riders will see it before they leave.";
+  $("doneMsg").innerHTML="<b>"+s.title+"</b> ("+s.sev+") is now on Route "+route+". Riders will see it before they leave.";
   draft={photo:false,type:null,sev:null}; $("parked").checked=false; $("rainTag").checked=false; go("s4");
 };
-$("viewMap").onclick=function(){route="A";go("s1")}; $("another").onclick=function(){go("s3")}; $("emptyAdd").onclick=function(){go("s3")};
+$("viewMap").onclick=function(){go("s1")}; $("another").onclick=function(){go("s3")}; $("emptyAdd").onclick=function(){go("s3")};
 function renderMod(){
   var q=$("queue"); q.innerHTML="";
   queueItems.forEach(function(it){
